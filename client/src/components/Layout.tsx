@@ -1,63 +1,31 @@
-import { Outlet, NavLink } from 'react-router-dom';
-import { Home, FileText, Receipt, CheckSquare, Calendar, Settings, Upload, LogOut } from 'lucide-react';
+import { Outlet } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
-import NotificationBell from './NotificationBell';
+import { LogOut, User } from 'lucide-react';
 
 export default function Layout() {
   const { user, logout } = useAuthStore();
 
-  const navigation = [
-    { name: 'Dashboard', href: '/', icon: Home },
-    { name: 'Devis', href: '/devis', icon: FileText },
-    { name: 'Factures', href: '/factures', icon: Receipt },
-    { name: 'To-Do', href: '/todo', icon: CheckSquare },
-    { name: 'Calendrier', href: '/calendar', icon: Calendar },
-    { name: 'Import', href: '/import', icon: Upload },
-    { name: 'Paramètres', href: '/settings', icon: Settings },
-  ];
-
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Navbar */}
-      <nav className="bg-primary shadow-lg">
+      {/* Minimalist Top Bar */}
+      <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16">
-            <div className="flex">
-              <div className="flex-shrink-0 flex items-center">
-                <h1 className="text-xl font-bold text-white">Gestion Facturation</h1>
-              </div>
-              <div className="hidden sm:ml-6 sm:flex sm:space-x-4">
-                {navigation.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <NavLink
-                      key={item.name}
-                      to={item.href}
-                      end={item.href === '/'}
-                      className={({ isActive }) =>
-                        `inline-flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                          isActive
-                            ? 'bg-primary-dark text-white'
-                            : 'text-gray-200 hover:bg-primary-dark hover:text-white'
-                        }`
-                      }
-                    >
-                      <Icon className="h-4 w-4 mr-2" />
-                      {item.name}
-                    </NavLink>
-                  );
-                })}
-              </div>
+          <div className="flex justify-between items-center h-14">
+            {/* Logo/Title */}
+            <div className="flex items-center gap-2">
+              <span className="text-2xl">🧠</span>
+              <span className="font-bold text-gray-900 text-lg">2ᵉ CERVEAU</span>
             </div>
 
-            <div className="flex items-center space-x-4">
-              <NotificationBell />
-              <div className="text-sm text-white">
-                {user?.prenom} {user?.nom}
+            {/* User Menu */}
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2 text-sm text-gray-600">
+                <User className="w-4 h-4" />
+                <span>{user?.prenom || user?.email}</span>
               </div>
               <button
                 onClick={logout}
-                className="text-gray-200 hover:text-white p-2 rounded-md hover:bg-primary-dark transition-colors"
+                className="text-gray-400 hover:text-gray-600 transition-colors p-2 rounded-lg hover:bg-gray-100"
                 title="Déconnexion"
               >
                 <LogOut className="h-5 w-5" />
@@ -71,6 +39,11 @@ export default function Layout() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Outlet />
       </main>
+
+      {/* Footer */}
+      <footer className="mt-auto py-6 text-center text-sm text-gray-500 border-t border-gray-200">
+        <p>Gestion Facturation - Votre second cerveau pour la facturation</p>
+      </footer>
     </div>
   );
 }
