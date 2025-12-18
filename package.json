@@ -1,0 +1,23 @@
+{
+  "name": "gestion-facturation",
+  "version": "1.0.0",
+  "description": "Application de gestion et facturation pour séminaires et formations",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "cd server && npm run dev",
+    "dev:frontend": "cd client && npm run dev",
+    "build": "cd client && npm run build",
+    "start": "cd server && npm start",
+    "prisma:migrate": "cd server && npx prisma migrate dev",
+    "prisma:generate": "cd server && npx prisma generate",
+    "prisma:seed": "cd server && node prisma/seed.js",
+    "prisma:studio": "cd server && npx prisma studio"
+  },
+  "keywords": ["facturation", "gestion", "devis", "factures", "relances"],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

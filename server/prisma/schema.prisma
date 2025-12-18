@@ -1,0 +1,200 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String          @id @default(uuid())
+  email            String          @unique
+  passwordHash     String          @map("password_hash")
+  nom              String?
+  prenom           String?
+  signatureEmail   String?         @map("signature_email") @db.Text
+  createdAt        DateTime        @default(now()) @map("created_at")
+
+  devis            Devis[]
+  factures         Facture[]
+  taches           Tache[]
+  notifications    Notification[]
+  modelesEmails    ModeleEmail[]
+
+  @@map("users")
+}
+
+model Devis {
+  id                String      @id @default(uuid())
+  userId            String      @map("user_id")
+  numero            String      @unique
+  clientNom         String      @map("client_nom")
+  clientEntreprise  String?     @map("client_entreprise")
+  clientEmail       String?     @map("client_email")
+  clientTelephone   String?     @map("client_telephone")
+  objet             String
+  description       String?     @db.Text
+  dateDebut         DateTime    @map("date_debut") @db.Date
+  dateFin           DateTime    @map("date_fin") @db.Date
+  montantHt         Decimal?    @map("montant_ht") @db.Decimal(10, 2)
+  montantTtc        Decimal     @map("montant_ttc") @db.Decimal(10, 2)
+  tauxTva           Decimal     @default(20.00) @map("taux_tva") @db.Decimal(5, 2)
+  statut            DevisStatut @default(en_cours)
+  factureId         String?     @unique @map("facture_id")
+  notes             String?     @db.Text
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @updatedAt @map("updated_at")
+
+  user              User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  facture           Facture?    @relation("DevisToFacture", fields: [factureId], references: [id])
+  taches            Tache[]
+  notifications     Notification[]
+
+  @@index([userId])
+  @@index([dateFin])
+  @@index([statut])
+  @@map("devis")
+}
+
+enum DevisStatut {
+  en_cours
+  accepte
+  refuse
+  facture
+}
+
+model Facture {
+  id              String         @id @default(uuid())
+  userId          String         @map("user_id")
+  devisId         String?        @unique @map("devis_id")
+  numero          String         @unique
+  clientNom       String         @map("client_nom")
+  clientEmail     String?        @map("client_email")
+  objet           String
+  dateEmission    DateTime       @map("date_emission") @db.Date
+  dateEcheance    DateTime       @map("date_echeance") @db.Date
+  dateReglement   DateTime?      @map("date_reglement") @db.Date
+  montantTtc      Decimal        @map("montant_ttc") @db.Decimal(10, 2)
+  statut          FactureStatut  @default(brouillon)
+  notes           String?        @db.Text
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  devis           Devis?         @relation("DevisToFacture")
+  taches          Tache[]
+  notifications   Notification[]
+
+  @@index([userId])
+  @@index([dateEcheance])
+  @@index([statut])
+  @@map("factures")
+}
+
+enum FactureStatut {
+  brouillon
+  transmise
+  en_attente
+  reglee
+  retard
+}
+
+model Tache {
+  id             String          @id @default(uuid())
+  userId         String          @map("user_id")
+  titre          String
+  categorie      TacheCategorie  @default(autre)
+  priorite       TachePriorite   @default(normal)
+  complete       Boolean         @default(false)
+  devisId        String?         @map("devis_id")
+  factureId      String?         @map("facture_id")
+  dateEcheance   DateTime?       @map("date_echeance") @db.Date
+  createdAt      DateTime        @default(now()) @map("created_at")
+  completedAt    DateTime?       @map("completed_at")
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  devis          Devis?          @relation(fields: [devisId], references: [id], onDelete: Cascade)
+  facture        Facture?        @relation(fields: [factureId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([complete])
+  @@index([categorie])
+  @@map("taches")
+}
+
+enum TacheCategorie {
+  devis
+  facture
+  relance
+  autre
+}
+
+enum TachePriorite {
+  urgent
+  normal
+  faible
+}
+
+model Notification {
+  id               String              @id @default(uuid())
+  userId           String              @map("user_id")
+  type             NotificationType
+  titre            String
+  message          String              @db.Text
+  priorite         NotificationPriorite @default(info)
+  lue              Boolean             @default(false)
+  devisId          String?             @map("devis_id")
+  factureId        String?             @map("facture_id")
+  dateProgrammee   DateTime            @map("date_programmee")
+  createdAt        DateTime            @default(now()) @map("created_at")
+
+  user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  devis            Devis?              @relation(fields: [devisId], references: [id], onDelete: Cascade)
+  facture          Facture?            @relation(fields: [factureId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([lue])
+  @@index([dateProgrammee])
+  @@map("notifications")
+}
+
+enum NotificationType {
+  facturation
+  relance_j7
+  relance_j3
+  relance_echeance
+  relance_retard
+  formation_imminente
+}
+
+enum NotificationPriorite {
+  critique
+  important
+  info
+}
+
+model ModeleEmail {
+  id        String            @id @default(uuid())
+  userId    String            @map("user_id")
+  nom       String
+  type      ModeleEmailType
+  objet     String
+  corps     String            @db.Text
+  createdAt DateTime          @default(now()) @map("created_at")
+
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([type])
+  @@map("modeles_emails")
+}
+
+enum ModeleEmailType {
+  relance_j7
+  relance_retard
+  autre
+}
